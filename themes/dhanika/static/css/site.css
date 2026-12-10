@@ -1,0 +1,95 @@
+/* Dhanika: the app, built on the shared eknath.dev tokens (ek-tokens.css). Colours, corners and fonts all come from there. */
+.dh-sprite { position:absolute; width:0; height:0; overflow:hidden; }
+.ic { width:1.1em; height:1.1em; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.17em; }
+.visually-hidden { position:absolute !important; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+[hidden] { display:none !important; }
+
+.dh-hero { padding-block:32px 8px; }
+.dh-hero h1 { margin:6px 0 10px; }
+.dh-app { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; margin:8px 0 64px; }
+.dh-app > * { min-width:0; }
+.dh-wide { grid-column:1 / -1; }
+@media (min-width:960px) { .dh-app { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; } }
+
+.dh-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; grid-column:1 / -1; }
+.dh-stat { display:flex; align-items:center; gap:14px; padding:18px 20px; background:var(--ek-panel); border:1px solid var(--ek-border); border-radius:var(--ek-radius-m); }
+.dh-stat .ic { width:28px; height:28px; }
+.dh-label { margin:0; font-size:var(--ek-fs-label,12px); color:var(--ek-muted); }
+.dh-value { margin:2px 0 0; font:700 1.25rem/1.2 var(--ek-font-display,inherit); overflow-wrap:anywhere; }
+.income-card .ic, .income-card .dh-value { color:var(--ek-ok); }
+.expense-card .ic, .expense-card .dh-value { color:var(--ek-danger); }
+.balance-card .ic, .balance-card .dh-value { color:var(--ek-accent); }
+
+.dh-panel { padding:24px; }
+.dh-panel h2 { margin:0 0 16px; font-size:1.15rem; }
+
+.type-selector { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+.type-option input { position:absolute; opacity:0; pointer-events:none; }
+.type-option span { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border:1px solid var(--ek-border); border-radius:var(--ek-radius-s); background:var(--ek-soft); color:var(--ek-muted); font-weight:600; cursor:pointer; }
+.income-option input:checked + span { border-color:var(--ek-ok); color:var(--ek-ok); background:color-mix(in srgb,var(--ek-ok) 12%,transparent); }
+.expense-option input:checked + span { border-color:var(--ek-danger); color:var(--ek-danger); background:color-mix(in srgb,var(--ek-danger) 12%,transparent); }
+.type-option input:focus-visible + span { outline:2px solid var(--ek-accent); outline-offset:2px; }
+
+.dh-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.dh-fields #description, .dh-fields #category { grid-column:1 / -1; }
+input[type="number"], input[type="text"], input[type="date"], select { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--ek-field-border); border-radius:var(--ek-radius-s); background:var(--ek-panel); color:var(--ek-text); font:inherit; }
+input:focus-visible, select:focus-visible { outline:2px solid var(--ek-accent); outline-offset:2px; }
+::placeholder { color:var(--ek-muted); }
+
+.dh-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.btn-primary, .btn-secondary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border-radius:var(--ek-radius-s); font:600 .95rem/1 var(--ek-font-body,inherit); cursor:pointer; }
+.btn-primary { flex:1 1 200px; border:1px solid transparent; background:var(--ek-button-fill); color:var(--ek-button-text); }
+.btn-primary:hover:not(:disabled) { filter:brightness(1.08); }
+.btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+.btn-secondary { border:1px solid var(--ek-border); background:var(--ek-panel); color:var(--ek-text); }
+.btn-secondary:hover { border-color:var(--ek-accent); background:var(--ek-soft); }
+.btn-danger { color:var(--ek-danger); }
+.btn-danger:hover { border-color:var(--ek-danger); }
+button:focus-visible { outline:2px solid var(--ek-accent); outline-offset:2px; }
+
+.category-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.category-header h2 { margin:0; }
+.view-toggle, .filter-buttons { display:flex; gap:8px; }
+.filter-buttons { margin-bottom:16px; }
+.view-btn, .filter-btn { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 14px; border:1px solid var(--ek-border); border-radius:var(--ek-radius-s); background:var(--ek-panel); color:var(--ek-muted); font:600 .85rem/1 var(--ek-font-body,inherit); cursor:pointer; }
+.view-btn:hover, .filter-btn:hover { color:var(--ek-text); border-color:var(--ek-accent); }
+.view-btn.active, .filter-btn.active { background:var(--ek-accent); border-color:var(--ek-accent); color:var(--ek-button-text); }
+
+.chart-container { position:relative; max-width:420px; margin:0 auto; }
+.category-list, .transaction-list, .custom-categories-list { display:flex; flex-direction:column; gap:8px; }
+.category-item, .transaction-item, .custom-category-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border:1px solid var(--ek-border); border-radius:var(--ek-radius-s); background:var(--ek-soft); }
+.category-amount, .transaction-amount { font-weight:700; white-space:nowrap; }
+.income-category .category-amount, .income-transaction .transaction-amount, .income-transaction .transaction-icon { color:var(--ek-ok); }
+.expense-category .category-amount, .expense-transaction .transaction-amount, .expense-transaction .transaction-icon { color:var(--ek-danger); }
+.transaction-info { min-width:0; }
+.transaction-main { display:flex; align-items:center; gap:8px; font-weight:600; }
+.transaction-description { overflow-wrap:anywhere; }
+.transaction-details { margin-top:2px; font-size:var(--ek-fs-meta,13px); color:var(--ek-muted); }
+.transaction-actions { display:flex; align-items:center; gap:6px; }
+.btn-icon, .btn-delete-category { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:36px; min-height:36px; border:1px solid var(--ek-border); border-radius:var(--ek-radius-s); background:var(--ek-panel); color:var(--ek-muted); cursor:pointer; }
+.btn-edit:hover { color:var(--ek-accent); border-color:var(--ek-accent); }
+.btn-delete:hover, .btn-delete-category:hover { color:var(--ek-danger); border-color:var(--ek-danger); }
+.btn-delete-category { padding:0 12px; font:600 .85rem/1 var(--ek-font-body,inherit); }
+.custom-category-info { display:flex; align-items:center; gap:10px; }
+.custom-category-type { padding:2px 8px; border-radius:var(--ek-radius-xs); font-size:var(--ek-fs-label,12px); text-transform:capitalize; border:1px solid var(--ek-border); }
+.custom-category-type.income { color:var(--ek-ok); }
+.custom-category-type.expense { color:var(--ek-danger); }
+.empty-message { margin:8px 0; padding:20px; text-align:center; color:var(--ek-muted); }
+
+.privacy-notice { grid-column:1 / -1; display:flex; align-items:center; justify-content:center; gap:8px; margin:0; color:var(--ek-muted); font-size:var(--ek-fs-meta,13px); }
+.privacy-notice .ic { color:var(--ek-ok); }
+
+.toast { position:fixed; left:50%; bottom:24px; z-index:90; transform:translate(-50%,20px); max-width:calc(100% - 32px); padding:12px 18px; border:1px solid var(--ek-border); border-radius:var(--ek-radius-s); background:var(--ek-panel); color:var(--ek-text); box-shadow:0 12px 32px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; }
+.toast.show { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+.toast.success { border-color:var(--ek-ok); }
+.toast.error { border-color:var(--ek-danger); }
+
+@media (max-width:640px) {
+  .dh-summary { grid-template-columns:minmax(0,1fr); }
+  .dh-fields { grid-template-columns:minmax(0,1fr); }
+  .dh-panel { padding:18px; }
+  .transaction-item { align-items:flex-start; flex-direction:column; }
+  .transaction-actions { width:100%; justify-content:space-between; }
+}
+@media (prefers-reduced-motion:reduce) { .toast { transition:none; } }
+@media (forced-colors:active) { .view-btn.active, .filter-btn.active { outline:2px solid Highlight; } }

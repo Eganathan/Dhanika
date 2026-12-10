@@ -37,6 +37,8 @@ To create the most intuitive and privacy-focused personal budget tracker that em
 
 ## UI Design System
 
+> Superseded 2026-12-10: the purple glassmorphism below is the old look. Dhanika now uses the shared eknath.dev tokens and components (`themes/dhanika/static/css/ek-*.css`); app styles are in `site.css` and use the tokens only. The text below is kept for history.
+
 ### Theme & Visual Identity
 - **Primary Brand Color**: Purple gradient (`#667eea` to `#764ba2`)
 - **Design Language**: Glassmorphism with modern card-based layout

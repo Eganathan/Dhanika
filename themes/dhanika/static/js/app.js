@@ -16,6 +16,17 @@ const newId = () => (typeof crypto !== 'undefined' && crypto.randomUUID)
 // Older versions stored text with HTML entities; the page shows text safely, so undo that.
 const unescapeEntities = (t) => String(t).replace(/&(lt|gt|amp|quot|#39);/g, (e) => ({ '&lt;': '<', '&gt;': '>', '&amp;': '&', '&quot;': '"', '&#39;': "'" }[e]));
 
+// Icons come from the symbol sprite in the page (no icon font to download).
+const icon = (name, extra = '') => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', `ic ${extra}`.trim());
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `#i-${name}`);
+    svg.appendChild(use);
+    return svg;
+};
+
 class BudgetTracker {
     constructor() {
         // Initialize all properties first to avoid undefined errors
@@ -304,9 +315,7 @@ class BudgetTracker {
         this.editingTransactionId = id;
         const submit = document.querySelector('.btn-primary');
         const cancel = document.getElementById('cancel-edit');
-        if (submit) submit.innerHTML = id
-            ? '<i class="bi bi-check-circle"></i> Save changes'
-            : '<i class="bi bi-plus-circle"></i> Add Transaction';
+        if (submit) submit.replaceChildren(icon(id ? 'check-circle' : 'plus-circle'), document.createTextNode(id ? ' Save changes' : ' Add transaction'));
         if (cancel) cancel.hidden = !id;
     }
 
@@ -524,7 +533,7 @@ class BudgetTracker {
                     datasets: [{
                         data: data,
                         backgroundColor: backgroundColors,
-                        borderColor: 'rgba(15, 23, 42, 0.8)',
+                        borderColor: this.themeColor('--ek-panel', '#0f172a'),
                         borderWidth: 2
                     }]
                 },
@@ -535,7 +544,7 @@ class BudgetTracker {
                         legend: {
                             position: 'bottom',
                             labels: {
-                                color: '#f1f5f9',
+                                color: this.themeColor('--ek-text', '#f1f5f9'),
                                 padding: 15,
                                 font: {
                                     size: 12
@@ -560,6 +569,12 @@ class BudgetTracker {
             console.error('Error creating chart:', e);
             this.showEmptyMessage(container, 'Error loading chart');
         }
+    }
+
+    // Chart colours follow the page theme (light or dark) instead of fixed values.
+    themeColor(name, fallback) {
+        const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return value || fallback;
     }
 
     // Safe method to show empty/error messages (Issue #1 - XSS prevention)
@@ -630,14 +645,13 @@ class BudgetTracker {
             const main = document.createElement('div');
             main.className = 'transaction-main';
 
-            const icon = document.createElement('i');
-            icon.className = `bi ${t.type === 'income' ? 'bi-arrow-up-circle' : 'bi-arrow-down-circle'} transaction-icon`;
+            const typeIcon = icon(t.type === 'income' ? 'arrow-up-circle' : 'arrow-down-circle', 'transaction-icon');
 
             const desc = document.createElement('span');
             desc.className = 'transaction-description';
             desc.textContent = t.description;
 
-            main.appendChild(icon);
+            main.appendChild(typeIcon);
             main.appendChild(desc);
 
             const details = document.createElement('div');
@@ -661,8 +675,7 @@ class BudgetTracker {
             editBtn.dataset.action = 'edit';
             editBtn.dataset.id = t.id;
 
-            const editIcon = document.createElement('i');
-            editIcon.className = 'bi bi-pencil';
+            const editIcon = icon('pencil');
             editBtn.appendChild(editIcon);
 
             const deleteBtn = document.createElement('button');
@@ -672,8 +685,7 @@ class BudgetTracker {
             deleteBtn.dataset.action = 'delete';
             deleteBtn.dataset.id = t.id;
 
-            const deleteIcon = document.createElement('i');
-            deleteIcon.className = 'bi bi-trash';
+            const deleteIcon = icon('trash');
             deleteBtn.appendChild(deleteIcon);
 
             actions.appendChild(amount);
@@ -964,8 +976,7 @@ class BudgetTracker {
             deleteBtn.dataset.type = cat.type;
             deleteBtn.dataset.value = cat.value;
 
-            const deleteIcon = document.createElement('i');
-            deleteIcon.className = 'bi bi-trash';
+            const deleteIcon = icon('trash');
             deleteBtn.appendChild(deleteIcon);
             deleteBtn.appendChild(document.createTextNode(' Delete'));
 
@@ -994,11 +1005,10 @@ class BudgetTracker {
     }
 }
 
-// Initialize on page load - ensure DOM is ready
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        window.budgetTracker = new BudgetTracker();
-    });
-} else {
+// Start once the page and the deferred Chart.js script are ready.
+document.addEventListener('DOMContentLoaded', () => {
     window.budgetTracker = new BudgetTracker();
-}
+    // Redraw the chart when the theme is switched so its text and edges stay readable.
+    new MutationObserver(() => window.budgetTracker.renderCategoryChart())
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+});

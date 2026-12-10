@@ -1,5 +1,7 @@
 # Dhanika - Personal Budget Planner
 
+> **Status (2026-12-10):** being rebuilt as a Hugo site on the shared eknath.dev design language (`themes/dhanika/`). The app keeps everything in the browser only. The shared theme files (`ek-*.css`, `ek-*.js`, fonts, header and footer) are copied in from Command Center by `npm run theme:sync` there; do not edit those copies. The app itself is `themes/dhanika/static/js/app.js` and `themes/dhanika/static/css/site.css`. Run locally with `hugo server`. Backup/export, offline use and an optional backend are the next steps (see Command Center `docs/dhanika/plan.md`).
+
 A modern, privacy-first personal budget planning application designed to help you visualize and manage your finances with ease. Built with vanilla web technologies and a focus on user experience.
 
 ## ✨ Core Features
@@ -31,7 +33,7 @@ A modern, privacy-first personal budget planning application designed to help yo
 *   **Multi-Currency Support:** 11+ international currencies with proper formatting
 *   **Advanced Filtering:** Filter by type, category, tags, and date ranges
 *   **Smart Search:** Real-time search across descriptions, categories, and tags
-*   **Data Export/Import:** Secure encrypted backup and restore
+*   **Data Export/Import:** *(planned, not built yet)* a file backup and restore
 *   **Monthly Views:** Dedicated this-month transaction analysis
 *   **Top Transactions:** Highlighted high-value transactions
 
