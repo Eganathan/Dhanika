@@ -1,4 +1,21 @@
 // Simple Budget Tracker - Current Month Only
+
+// Dates are plain calendar days ("2026-12-10"). Parse and build them in local time:
+// new Date("2026-12-10") is midnight UTC, which lands on the wrong day or month in some time zones.
+const pad2 = (n) => String(n).padStart(2, '0');
+const toDateString = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parseLocalDate = (str) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(NaN);
+};
+// Money is kept to 2 decimals so sums such as 0.1 + 0.2 do not drift.
+const roundMoney = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const newId = () => (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+// Older versions stored text with HTML entities; the page shows text safely, so undo that.
+const unescapeEntities = (t) => String(t).replace(/&(lt|gt|amp|quot|#39);/g, (e) => ({ '&lt;': '<', '&gt;': '>', '&amp;': '&', '&quot;': '"', '&#39;': "'" }[e]));
+
 class BudgetTracker {
     constructor() {
         // Initialize all properties first to avoid undefined errors
@@ -116,9 +133,16 @@ class BudgetTracker {
             activeFilter.setAttribute('aria-pressed', 'true');
         }
 
+        // Cancel an edit (button or Escape)
+        document.getElementById('cancel-edit')?.addEventListener('click', () => this.cancelEdit());
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.editingTransactionId) this.cancelEdit();
+        });
+
         // Clear all data
         document.getElementById('clear-all').addEventListener('click', () => {
             if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+                this.setEditing(null);
                 this.transactions = [];
                 this.saveTransactions();
                 this.render();
@@ -164,7 +188,7 @@ class BudgetTracker {
     setTodayDate() {
         const dateInput = document.getElementById('date');
         if (dateInput) {
-            dateInput.valueAsDate = new Date();
+            dateInput.value = toDateString(new Date());
         }
     }
 
@@ -180,7 +204,7 @@ class BudgetTracker {
         const date = formData.get('date');
 
         // Validation - fixed to allow $0 amounts (Issue #8)
-        if (isNaN(amount) || amount < 0 || !category || !date) {
+        if (!Number.isFinite(amount) || amount < 0 || !category || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
             this.showToast('Please fill all required fields', 'error');
             return;
         }
@@ -196,23 +220,30 @@ class BudgetTracker {
         if (submitBtn) submitBtn.disabled = true;
 
         // Create transaction
+        const text = String(description || '').trim().slice(0, 120);
         const transaction = {
-            id: Date.now().toString(),
+            id: newId(),
             type,
-            amount,
-            description: this.sanitizeText(description) || this.getCategoryLabel(type, category),
+            amount: roundMoney(amount),
+            description: text || this.getCategoryLabel(type, category),
             category,
             date,
             createdAt: new Date().toISOString()
         };
 
-        // Clear editing state if we were editing
-        if (this.editingTransactionId) {
-            this.editingTransactionId = null;
+        // Saving an edit replaces the original in place (same id, same created time, same position)
+        const editingIndex = this.editingTransactionId
+            ? this.transactions.findIndex(t => t.id === this.editingTransactionId)
+            : -1;
+        if (editingIndex >= 0) {
+            const original = this.transactions[editingIndex];
+            transaction.id = original.id;
+            transaction.createdAt = original.createdAt || transaction.createdAt;
+            this.transactions[editingIndex] = transaction;
+        } else {
+            this.transactions.unshift(transaction);
         }
-
-        // Add to transactions
-        this.transactions.unshift(transaction);
+        this.setEditing(null);
         this.saveTransactions();
         this.render();
 
@@ -224,7 +255,7 @@ class BudgetTracker {
         if (typeRadio) typeRadio.checked = true;
         this.populateCategories();
 
-        this.showToast('Transaction added!', 'success');
+        this.showToast(editingIndex >= 0 ? 'Transaction updated' : 'Transaction added!', 'success');
 
         // Re-enable submission after a short delay
         setTimeout(() => {
@@ -233,21 +264,15 @@ class BudgetTracker {
         }, 300);
     }
 
-    // Sanitize text to prevent XSS (Issue #1)
-    sanitizeText(text) {
-        if (!text) return '';
-        return text.replace(/[<>&"']/g, (char) => {
-            const entities = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
-            return entities[char] || char;
-        });
-    }
+    // Text is stored as typed and always shown with textContent, which cannot run markup.
+    // (Escaping it on the way in made "Fish & chips" appear as "Fish &amp; chips".)
 
     editTransaction(id) {
         const transaction = this.transactions.find(t => t.id === id);
         if (!transaction) return;
 
-        // Store transaction data for safe editing (Issue #20 - non-destructive edit)
-        this.editingTransactionId = id;
+        // The original stays in the list until the edit is saved; Cancel (or Escape) leaves it untouched.
+        this.setEditing(id);
         const editData = { ...transaction };
 
         // Populate form with null checks
@@ -270,19 +295,30 @@ class BudgetTracker {
             if (dateInput) dateInput.value = editData.date;
         });
 
-        // Delete the transaction (we'll re-add it on submit)
-        this.deleteTransaction(id, true);
-
         // Scroll to form
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Cancel editing and restore transaction if user navigates away
+    // Start or stop editing: the form shows which entry is being changed and offers Cancel.
+    setEditing(id) {
+        this.editingTransactionId = id;
+        const submit = document.querySelector('.btn-primary');
+        const cancel = document.getElementById('cancel-edit');
+        if (submit) submit.innerHTML = id
+            ? '<i class="bi bi-check-circle"></i> Save changes'
+            : '<i class="bi bi-plus-circle"></i> Add Transaction';
+        if (cancel) cancel.hidden = !id;
+    }
+
     cancelEdit() {
-        this.editingTransactionId = null;
+        this.setEditing(null);
+        document.getElementById('transaction-form').reset();
+        this.setTodayDate();
+        this.populateCategories();
     }
 
     deleteTransaction(id, silent = false) {
+        if (this.editingTransactionId === id) this.cancelEdit();
         this.transactions = this.transactions.filter(t => t.id !== id);
         this.saveTransactions();
         this.render();
@@ -298,7 +334,7 @@ class BudgetTracker {
         const currentYear = now.getFullYear();
 
         return this.transactions.filter(t => {
-            const tDate = new Date(t.date);
+            const tDate = parseLocalDate(t.date);
             return tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear;
         });
     }
@@ -330,13 +366,13 @@ class BudgetTracker {
 
         const income = monthTransactions
             .filter(t => t.type === 'income')
-            .reduce((sum, t) => sum + t.amount, 0);
+            .reduce((sum, t) => roundMoney(sum + t.amount), 0);
 
         const expenses = monthTransactions
             .filter(t => t.type === 'expense')
-            .reduce((sum, t) => sum + t.amount, 0);
+            .reduce((sum, t) => roundMoney(sum + t.amount), 0);
 
-        const balance = income - expenses;
+        const balance = roundMoney(income - expenses);
 
         const incomeEl = document.getElementById('total-income');
         const expensesEl = document.getElementById('total-expenses');
@@ -368,7 +404,7 @@ class BudgetTracker {
                     amount: 0
                 };
             }
-            categoryTotals[key].amount += t.amount;
+            categoryTotals[key].amount = roundMoney(categoryTotals[key].amount + t.amount);
         });
 
         // Sort by amount (descending)
@@ -428,7 +464,7 @@ class BudgetTracker {
                     amount: 0
                 };
             }
-            categoryTotals[key].amount += t.amount;
+            categoryTotals[key].amount = roundMoney(categoryTotals[key].amount + t.amount);
         });
 
         // Sort by amount (descending)
@@ -571,7 +607,7 @@ class BudgetTracker {
         }
 
         // Sort by date (newest first)
-        filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+        filtered = [...filtered].sort((a, b) => (b.date < a.date ? -1 : b.date > a.date ? 1 : 0));
 
         if (filtered.length === 0) {
             const message = this.currentFilter === 'all'
@@ -677,7 +713,8 @@ class BudgetTracker {
             return this.categoryLookup[key];
         }
         const cat = this.categories[type]?.find(c => c.value === category);
-        const label = cat ? cat.label : category;
+        // A deleted custom category leaves its id behind; show a readable name, not the raw id.
+        const label = cat ? cat.label : (String(category).startsWith('custom_') ? 'Deleted category' : category);
         this.categoryLookup[key] = label;
         return label;
     }
@@ -688,11 +725,12 @@ class BudgetTracker {
     }
 
     formatCurrency(amount) {
-        return '₹' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const sign = amount < 0 ? '-' : '';
+        return sign + '₹' + Math.abs(amount).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
     formatDate(dateStr) {
-        const date = new Date(dateStr);
+        const date = parseLocalDate(dateStr);
         const today = new Date();
         const yesterday = new Date(today);
         yesterday.setDate(yesterday.getDate() - 1);
@@ -747,11 +785,23 @@ class BudgetTracker {
             const data = localStorage.getItem('budget-transactions');
             if (!data) return [];
             const parsed = JSON.parse(data);
-            // Validate it's an array
-            return Array.isArray(parsed) ? parsed : [];
+            if (!Array.isArray(parsed)) throw new Error('saved data is not a list');
+            // Keep only well-formed entries so one bad record cannot break the page.
+            const valid = parsed.filter(t => t && typeof t === 'object'
+                && ['income', 'expense'].includes(t.type)
+                && Number.isFinite(Number(t.amount))
+                && !Number.isNaN(parseLocalDate(t.date).getTime()));
+            return valid.map(t => ({
+                ...t,
+                id: String(t.id ?? newId()),
+                amount: roundMoney(Number(t.amount)),
+                description: unescapeEntities(t.description || '')
+            }));
         } catch (e) {
             console.error('Error loading transactions:', e);
-            this.showToast('Error loading saved data. Starting fresh.', 'error');
+            // Keep the unreadable text under another key instead of letting the next save overwrite it.
+            try { localStorage.setItem('budget-transactions-unreadable', localStorage.getItem('budget-transactions') || ''); } catch (_) { /* nothing more to do */ }
+            this.showToast('Saved data could not be read. A copy was kept; starting fresh.', 'error');
             return [];
         }
     }
@@ -799,7 +849,12 @@ class BudgetTracker {
     }
 
     saveCustomCategories() {
-        localStorage.setItem('budget-custom-categories', JSON.stringify(this.customCategories));
+        try {
+            localStorage.setItem('budget-custom-categories', JSON.stringify(this.customCategories));
+        } catch (e) {
+            console.error('Error saving categories:', e);
+            this.showToast('Error saving categories', 'error');
+        }
     }
 
     mergeCategories() {

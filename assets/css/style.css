@@ -847,3 +847,6 @@ footer {
 .toast:hover {
     cursor: pointer;
 }
+
+/* The hidden attribute must win over component display rules (the Cancel edit button) */
+[hidden] { display: none !important; }
