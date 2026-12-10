@@ -16,6 +16,10 @@ const newId = () => (typeof crypto !== 'undefined' && crypto.randomUUID)
 // Older versions stored text with HTML entities; the page shows text safely, so undo that.
 const unescapeEntities = (t) => String(t).replace(/&(lt|gt|amp|quot|#39);/g, (e) => ({ '&lt;': '<', '&gt;': '>', '&amp;': '&', '&quot;': '"', '&#39;': "'" }[e]));
 
+// Money in, money out, and money put aside to grow. Investments are not expenses: they leave the balance but are not spent.
+const TYPES = ['income', 'expense', 'investment'];
+const emptyCustom = () => ({ income: [], expense: [], investment: [] });
+
 // Icons come from the symbol sprite in the page (no icon font to download).
 const icon = (name, extra = '') => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -48,6 +52,14 @@ class BudgetTracker {
                 { value: 'business', label: '🏢 Business' },
                 { value: 'investment', label: '📈 Investment' },
                 { value: 'other_income', label: '💰 Other' }
+            ],
+            investment: [
+                { value: 'mutual_funds', label: '📊 Mutual funds' },
+                { value: 'stocks', label: '📈 Stocks' },
+                { value: 'fixed_deposit', label: '🏦 FD / RD' },
+                { value: 'retirement', label: '🧓 Retirement (NPS, EPF, PPF)' },
+                { value: 'gold', label: '🪙 Gold' },
+                { value: 'other_investment', label: '💼 Other' }
             ],
             expense: [
                 { value: 'food', label: '🍽️ Food' },
@@ -221,7 +233,7 @@ class BudgetTracker {
         }
 
         // Validate type is valid (Issue #28)
-        if (!['income', 'expense'].includes(type)) {
+        if (!TYPES.includes(type)) {
             this.showToast('Invalid transaction type', 'error');
             return;
         }
@@ -381,7 +393,14 @@ class BudgetTracker {
             .filter(t => t.type === 'expense')
             .reduce((sum, t) => roundMoney(sum + t.amount), 0);
 
-        const balance = roundMoney(income - expenses);
+        const invested = monthTransactions
+            .filter(t => t.type === 'investment')
+            .reduce((sum, t) => roundMoney(sum + t.amount), 0);
+
+        // Balance is what is left in hand: money in, less money spent, less money put into investments.
+        const balance = roundMoney(income - expenses - invested);
+        const investedEl = document.getElementById('total-invested');
+        if (investedEl) investedEl.textContent = this.formatCurrency(invested);
 
         const incomeEl = document.getElementById('total-income');
         const expensesEl = document.getElementById('total-expenses');
@@ -484,19 +503,12 @@ class BudgetTracker {
         const data = sorted.map(cat => cat.amount);
 
         // Pre-compute income/expense counts and indices for O(n) performance
-        const incomeItems = sorted.filter(c => c.type === 'income');
-        const expenseItems = sorted.filter(c => c.type === 'expense');
-        const incomeCount = incomeItems.length;
-        const expenseCount = expenseItems.length;
-
-        let incomeIndex = 0;
-        let expenseIndex = 0;
+        const base = { income: '#22c55e', expense: '#ef4444', investment: '#3b82f6' };
+        const counts = {}, seen = {};
+        sorted.forEach(c => { counts[c.type] = (counts[c.type] || 0) + 1; });
         const backgroundColors = sorted.map(cat => {
-            if (cat.type === 'income') {
-                return this.generateColorShades('#22c55e', incomeIndex++, incomeCount);
-            } else {
-                return this.generateColorShades('#ef4444', expenseIndex++, expenseCount);
-            }
+            seen[cat.type] = (seen[cat.type] || 0) + 1;
+            return this.generateColorShades(base[cat.type] || '#94a3b8', seen[cat.type] - 1, counts[cat.type]);
         });
 
         // Destroy previous chart if exists (Issue #19 - prevent memory leak)
@@ -596,6 +608,14 @@ class BudgetTracker {
                 '#4ade80',
                 '#86efac'
             ],
+            '#3b82f6': [
+                '#3b82f6',
+                '#2563eb',
+                '#1d4ed8',
+                '#1e3a8a',
+                '#60a5fa',
+                '#93c5fd'
+            ],
             '#ef4444': [
                 '#ef4444',
                 '#dc2626',
@@ -645,7 +665,7 @@ class BudgetTracker {
             const main = document.createElement('div');
             main.className = 'transaction-main';
 
-            const typeIcon = icon(t.type === 'income' ? 'arrow-up-circle' : 'arrow-down-circle', 'transaction-icon');
+            const typeIcon = icon({ income: 'arrow-up-circle', expense: 'arrow-down-circle', investment: 'trend' }[t.type] || 'wallet', 'transaction-icon');
 
             const desc = document.createElement('span');
             desc.className = 'transaction-description';
@@ -800,7 +820,7 @@ class BudgetTracker {
             if (!Array.isArray(parsed)) throw new Error('saved data is not a list');
             // Keep only well-formed entries so one bad record cannot break the page.
             const valid = parsed.filter(t => t && typeof t === 'object'
-                && ['income', 'expense'].includes(t.type)
+                && TYPES.includes(t.type)
                 && Number.isFinite(Number(t.amount))
                 && !Number.isNaN(parseLocalDate(t.date).getTime()));
             return valid.map(t => ({
@@ -830,23 +850,23 @@ class BudgetTracker {
     loadCustomCategories() {
         try {
             const data = localStorage.getItem('budget-custom-categories');
-            if (!data) return { income: [], expense: [] };
+            if (!data) return emptyCustom();
             const parsed = JSON.parse(data);
-            // Validate structure
+            // Validate structure (lists saved before investments existed have no investment list)
             if (parsed && Array.isArray(parsed.income) && Array.isArray(parsed.expense)) {
-                return parsed;
+                return { ...emptyCustom(), ...parsed, investment: Array.isArray(parsed.investment) ? parsed.investment : [] };
             }
-            return { income: [], expense: [] };
+            return emptyCustom();
         } catch (e) {
             console.error('Error loading custom categories:', e);
-            return { income: [], expense: [] };
+            return emptyCustom();
         }
     }
 
     loadFilter() {
         try {
             const filter = localStorage.getItem('budget-filter');
-            return ['all', 'income', 'expense'].includes(filter) ? filter : 'all';
+            return ['all', ...TYPES].includes(filter) ? filter : 'all';
         } catch (e) {
             return 'all';
         }
@@ -874,13 +894,14 @@ class BudgetTracker {
         this.clearCategoryCache();
         return {
             income: [...this.defaultCategories.income, ...this.customCategories.income],
-            expense: [...this.defaultCategories.expense, ...this.customCategories.expense]
+            expense: [...this.defaultCategories.expense, ...this.customCategories.expense],
+            investment: [...this.defaultCategories.investment, ...this.customCategories.investment]
         };
     }
 
     addCustomCategory(type, label) {
         const value = label.toLowerCase().replace(/[^a-z0-9]/g, '_');
-        const emoji = type === 'income' ? '💵' : '💸';
+        const emoji = { income: '💵', expense: '💸', investment: '📌' }[type] || '🏷️';
 
         const newCategory = {
             value: `custom_${value}_${Date.now()}`,
@@ -938,8 +959,7 @@ class BudgetTracker {
         if (!container || !section) return;
 
         const allCustomCategories = [
-            ...this.customCategories.income.map(c => ({ ...c, type: 'income' })),
-            ...this.customCategories.expense.map(c => ({ ...c, type: 'expense' }))
+            ...TYPES.flatMap(type => this.customCategories[type].map(c => ({ ...c, type })))
         ];
 
         if (allCustomCategories.length === 0) {

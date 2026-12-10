@@ -8,7 +8,8 @@ A modern, privacy-first personal budget planning application designed to help yo
 
 ### 📊 **Transaction Management**
 *   **Smart Transaction Entry:** Intuitive form with real-time validation and auto-complete
-*   **Rich Categories:** 8 income and 13 expense categories with emoji indicators
+*   **Three kinds of entry:** income, expense and investment (mutual funds, stocks, FD/RD, retirement, gold). Investments are not spent, so they leave the balance without counting as expenses.
+*   **Rich Categories:** default categories for each kind, plus your own, with emoji indicators
 *   **Flexible Tagging:** Add custom tags with autocomplete suggestions and chip interface
 *   **Quick Date Selection:** Today, Yesterday, This Week, Last Week shortcuts
 *   **Edit & Delete:** Full CRUD operations with confirmation dialogs
