@@ -1,0 +1,90 @@
+{{ define "main" }}
+<svg class="dh-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow-up-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/></symbol>
+  <symbol id="i-arrow-down-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 1 4 5.5"/><circle cx="16" cy="13.5" r="1"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-plus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
+
+<section class="hero dh-hero">
+  <div>
+    <p class="eyebrow">A budget that stays on your device</p>
+    <h1>Dhanika</h1>
+    <p class="hero-description">Track this month’s money. Everything is saved in this browser only: no account, no server, no tracking.</p>
+  </div>
+</section>
+
+<div class="dh-app">
+  <section class="dh-summary" aria-label="Budget summary">
+    <div class="dh-stat income-card"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up-circle"/></svg><div><p class="dh-label" id="income-label">Income</p><p class="dh-value" id="total-income" aria-labelledby="income-label">₹0</p></div></div>
+    <div class="dh-stat expense-card"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down-circle"/></svg><div><p class="dh-label" id="expenses-label">Expenses</p><p class="dh-value" id="total-expenses" aria-labelledby="expenses-label">₹0</p></div></div>
+    <div class="dh-stat balance-card"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg><div><p class="dh-label" id="balance-label">Balance</p><p class="dh-value" id="balance" aria-labelledby="balance-label">₹0</p></div></div>
+  </section>
+
+  <section class="panel dh-panel" aria-labelledby="add-title">
+    <h2 id="add-title">Add transaction</h2>
+    <form id="transaction-form">
+      <div class="type-selector" role="group" aria-label="Type">
+        <label class="type-option income-option"><input type="radio" name="type" value="income" checked><span><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg> Income</span></label>
+        <label class="type-option expense-option"><input type="radio" name="type" value="expense"><span><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg> Expense</span></label>
+      </div>
+      <div class="dh-fields">
+        <label class="visually-hidden" for="amount">Amount</label>
+        <input type="number" id="amount" name="amount" placeholder="Amount" required step="0.01" min="0" inputmode="decimal">
+        <label class="visually-hidden" for="description">Description</label>
+        <input type="text" id="description" name="description" placeholder="Description (optional)" maxlength="120">
+        <label class="visually-hidden" for="category">Category</label>
+        <select id="category" name="category" required><option value="">Select category</option></select>
+        <label class="visually-hidden" for="date">Date</label>
+        <input type="date" id="date" name="date" required>
+      </div>
+      <div class="dh-actions">
+        <button type="submit" class="btn-primary"><svg class="ic" aria-hidden="true"><use href="#i-plus-circle"/></svg> Add transaction</button>
+        <button type="button" id="cancel-edit" class="btn-secondary" hidden><svg class="ic" aria-hidden="true"><use href="#i-x-circle"/></svg> Cancel edit</button>
+        <button type="button" id="clear-all" class="btn-secondary btn-danger"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg> Clear all data</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel dh-panel manage-categories-section" id="manage-categories-section" style="display:none" aria-labelledby="cats-title">
+    <h2 id="cats-title">Your categories</h2>
+    <div id="custom-categories-list" class="custom-categories-list"><p class="empty-message">No custom categories yet</p></div>
+  </section>
+
+  <section class="panel dh-panel" aria-labelledby="month-title">
+    <div class="category-header">
+      <h2 id="month-title">This month by category</h2>
+      <div class="view-toggle" role="group" aria-label="View mode">
+        <button class="view-btn active" data-view="chart" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-pie"/></svg> Chart</button>
+        <button class="view-btn" data-view="list" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> List</button>
+      </div>
+    </div>
+    <div id="category-chart-container" class="chart-container"><canvas id="category-chart"></canvas></div>
+    <div id="category-breakdown" class="category-list" style="display:none"><p class="empty-message">No transactions yet</p></div>
+  </section>
+
+  <section class="panel dh-panel" aria-labelledby="tx-title">
+    <h2 id="tx-title">This month’s transactions</h2>
+    <div class="filter-buttons" role="group" aria-label="Filter transactions">
+      <button class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
+      <button class="filter-btn" data-filter="income" aria-pressed="false">Income</button>
+      <button class="filter-btn" data-filter="expense" aria-pressed="false">Expenses</button>
+    </div>
+    <div id="transaction-list" class="transaction-list"><p class="empty-message">No transactions yet. Add your first one above.</p></div>
+  </section>
+
+  <p class="privacy-notice"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> Your data is stored only in this browser.</p>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ partial "asset-url.html" "js/chart.umd.js" }}" defer></script>
+{{ end }}

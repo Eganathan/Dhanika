@@ -1,0 +1,43 @@
+enableRobotsTXT = true
+baseURL = "https://dhanika.eknath.dev"
+languageCode = "en-us"
+title = "Dhanika"
+theme = "dhanika"
+
+[params]
+  description = "A budget planner that keeps your money data on your own device. No account, no server, no tracking."
+  homeTitle = "Dhanika · A budget that stays on your device"
+  author = "Eganathan R (Eknath)"
+  siteid = "dhanika"
+  repository = "Dhanika"
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+
+[outputs]
+  home = ["HTML", "RSS", "RECENT", "SEARCH"]
+  section = ["HTML", "RSS"]
+
+[services.rss]
+  limit = -1
+
+[outputFormats.RECENT]
+  mediaType = "application/json"
+  baseName = "recent"
+  isPlainText = true
+  notAlternative = true
+
+[outputFormats.SEARCH]
+  mediaType = "application/json"
+  baseName = "search"
+  isPlainText = true
+  notAlternative = true
+
+# The header search reads /search.json from every site; this lets the local previews read each other.
+[server]
+  [[server.headers]]
+    for = "/search.json"
+    [server.headers.values]
+      Access-Control-Allow-Origin = "*"
